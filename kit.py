@@ -175,7 +175,8 @@ def audit(adapter):
             for edit in case["edits"]:
                 converted = adapter.convert(edit["source"], copy.deepcopy(edit["byte_span"]), encoding)
                 actual_ranges.append(copy.deepcopy(converted))
-                changes.append({"range": converted, "text": edit["replacement"]})
+                # Callbacks may reuse conversion buffers or mutate application inputs.
+                changes.append({"range": copy.deepcopy(converted), "text": edit["replacement"]})
             expected_ranges = [edit["expected_range"] for edit in case["edits"]]
             if actual_ranges != expected_ranges:
                 errors.append("coordinate_mismatch")

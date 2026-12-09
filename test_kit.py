@@ -139,6 +139,36 @@ class KitTests(unittest.TestCase):
         self.assertGreater(kit.audit(kit.Adapter("mutating", convert=mutating))["counts"]["failed"], 0)
         self.assertEqual(kit.audit(kit.Adapter("correct"))["counts"]["failed"], 0)
 
+    def test_reused_conversion_range_is_snapshotted_for_each_edit(self):
+        shared = {"start": {}, "end": {}}
+
+        def convert(text, span, encoding):
+            converted = kit.byte_range(text, span, encoding)
+            for endpoint in shared:
+                shared[endpoint].update(converted[endpoint])
+            return shared
+
+        baseline = kit.audit(kit.Adapter("baseline"))
+        report = kit.audit(kit.Adapter("reusing", convert=convert))
+        self.assertEqual(report["counts"], {"passed": 13, "failed": 0, "skipped": 0})
+        self.assertEqual(report["cases"], baseline["cases"])
+
+    def test_apply_input_mutation_keeps_reported_coordinates(self):
+        def apply_then_mutate(apply):
+            def wrapped(text, edits, encoding):
+                result = apply(text, edits, encoding)
+                edits[0]["range"]["start"]["character"] = -1
+                return result
+            return wrapped
+
+        baseline = kit.audit(kit.Adapter("baseline"))
+        report = kit.audit(kit.Adapter(
+            "mutating-application",
+            sequential=apply_then_mutate(kit.apply_sequential),
+            simultaneous=apply_then_mutate(kit.apply_simultaneous),
+        ))
+        self.assertEqual(report["cases"], baseline["cases"])
+
     def test_cli_json_and_exit_codes(self):
         script = str(Path(kit.__file__).resolve())
         for adapter in ["correct", "wrong-units", "stale-changes", "serial-batch"]:
