@@ -116,14 +116,16 @@ def apply_sequential(text, changes, encoding):
     return text
 
 
-def apply_simultaneous(text, edits, encoding):
-    """Non-overlapping TextEdit batch: all ranges belong to the original text.
+def apply_simultaneous(text, edits, encoding, *, allow_ordered_same_start=False):
+    """Apply non-overlapping TextEdits against the original text.
 
-    This example excludes equal-start edits, even though LSP permits certain ones.
+    Opt in to same-start inserts in array order, optionally followed by one
+    replacement or deletion. Groups use resolved positions after clamping.
     """
-    spans = sorted(_indices(text, edit, encoding) for edit in edits)
+    # Stable start-only sort keeps equal-start edits in their original order.
+    spans = sorted((_indices(text, edit, encoding) for edit in edits), key=lambda span: span[0])
     for previous, current in zip(spans, spans[1:]):
-        if previous[0] == current[0] or previous[1] > current[0]:
+        if previous[1] > current[0] or (previous[0] == current[0] and not allow_ordered_same_start):
             raise Unsupported("Overlapping or equal-start batch edits")
     for start, end, replacement in reversed(spans):
         text = text[:start] + replacement + text[end:]

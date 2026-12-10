@@ -122,6 +122,53 @@ class KitTests(unittest.TestCase):
             with self.assertRaises(kit.Unsupported):
                 kit.apply_simultaneous("abcd", batch, "utf-16")
 
+    def test_ordered_same_start_is_opt_in_and_preserves_array_order(self):
+        original = "/*😀*/ item = 1;\n"
+        batch = [
+            edit(0, 7, 0, 7, "let "),
+            edit(0, 7, 0, 7, "/*ok*/ "),
+            edit(0, 7, 0, 11, "renamed"),
+        ]
+        with self.assertRaises(kit.Unsupported):
+            kit.apply_simultaneous(original, batch, "utf-16")
+        self.assertEqual(
+            kit.apply_simultaneous(original, batch, "utf-16", allow_ordered_same_start=True),
+            "/*😀*/ let /*ok*/ renamed = 1;\n",
+        )
+        self.assertEqual(
+            kit.apply_simultaneous(original, batch[:2], "utf-16", allow_ordered_same_start=True),
+            "/*😀*/ let /*ok*/ item = 1;\n",
+        )
+
+    def test_ordered_same_start_still_rejects_conflicts(self):
+        insert = edit(0, 0, 0, 0, "<")
+        replace = edit(0, 0, 0, 2, "AB")
+        invalid = {
+            "replacement-first": [replace, insert],
+            "two-replacements": [insert, replace, edit(0, 0, 0, 1, "A")],
+            "nonempty-overlap": [replace, edit(0, 1, 0, 3, "BC")],
+            "interior-insert": [replace, edit(0, 1, 0, 1, "X")],
+        }
+        for label, batch in invalid.items():
+            with self.subTest(label=label), self.assertRaises(kit.Unsupported):
+                kit.apply_simultaneous("abc", batch, "utf-16", allow_ordered_same_start=True)
+        self.assertEqual(
+            kit.apply_simultaneous(
+                "abc", [edit(0, 2, 0, 2, ">"), insert, replace],
+                "utf-16", allow_ordered_same_start=True,
+            ),
+            "<AB>c",
+        )
+
+    def test_ordered_same_start_uses_resolved_line_end_offsets(self):
+        batch = [edit(0, 4, 0, 4, "z"), edit(0, 3, 0, 3, "a")]
+        with self.assertRaises(kit.Unsupported):
+            kit.apply_simultaneous("x", batch, "utf-16")
+        self.assertEqual(
+            kit.apply_simultaneous("x", batch, "utf-16", allow_ordered_same_start=True),
+            "xza",
+        )
+
     def test_full_change_resets_snapshot(self):
         self.assertEqual(kit.apply_sequential("old", [{"text": "😀 x"}, edit(0, 3, 0, 4, "Y")], "utf-16"), "😀 Y")
 
