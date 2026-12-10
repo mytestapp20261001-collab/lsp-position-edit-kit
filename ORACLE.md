@@ -39,7 +39,7 @@ The literals, hand counts and byte-splice checks provide checks independent of t
 The default fixture corpus and CLI continue to use the strict example policy
 described in the README. To test ordered same-start edits explicitly, call
 `apply_simultaneous(text, edits, "utf-16", allow_ordered_same_start=True)`.
-The [LSP 3.17 TextEdit array rules](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textEditArray)
+The [LSP 3.17 TextEdit array rules](https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/types/textEditArray.md)
 allow inserts at one original start, in array order, followed by at most one
 replacement or deletion at that start. True overlaps and replacement-first
 batches are still rejected; same starts here are compared after resolving and
