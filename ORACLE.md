@@ -33,3 +33,19 @@ Simultaneous case, UTF-16: the original string is `😀 aa bb\n`. Replace bytes 
 ## Independence and limits
 
 The literals, hand counts and byte-splice checks provide checks independent of the adapter under test. They are small reviewed engineering assertions, not a separately certified oracle, external adoption, or a full Unicode/LSP proof. Expected data is public, so this kit cannot detect an adapter that deliberately hard-codes the answers. Do not rewrite expected values to make a failing adapter pass; first inspect the specification, bytes and intended snapshot.
+
+## Optional same-start TextEdit check
+
+The default fixture corpus and CLI continue to use the strict example policy
+described in the README. To test ordered same-start edits explicitly, call
+`apply_simultaneous(text, edits, "utf-16", allow_ordered_same_start=True)`.
+The [LSP 3.17 TextEdit array rules](https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/types/textEditArray.md)
+allow inserts at one original start, in array order, followed by at most one
+replacement or deletion at that start. True overlaps and replacement-first
+batches are still rejected; same starts here are compared after resolving and
+clamping positions per the kit's existing policy.
+
+For the synthetic line `/*😀*/ item = 1;`, insert `let ` and then `/*ok*/ `
+at UTF-16 column 7 and replace columns [7, 11) with `renamed`.
+The result is `/*😀*/ let /*ok*/ renamed = 1;` with its newline preserved.
+This checks edit application only, not a real completion or language server.
