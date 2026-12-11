@@ -69,7 +69,12 @@ Read the actual initialization exchange. `encoding_for(client_encodings, server_
 
 A UTF-16-only adapter reports `passed_with_skips` with three skipped cases. Skips are not passes. Declaring no UTF-16 support is rejected rather than counted as successful optional coverage.
 
-The examples accept Unicode scalar text and LF, CRLF or CR line endings. A combining mark or ZWJ remains a separate encoded unit; a visible glyph is not a coordinate unit. Character offsets beyond a line's content clamp to that line's end. The kit deliberately rejects negative/non-integer positions, out-of-range lines, byte spans inside a scalar or CRLF, positions splitting an encoded scalar, reversed resolved ranges (after clamping), overlapping batch edits and equal-start batch edits. Lone surrogates are outside scope. These restrictions are **example input policy**, not universal protocol invalidity: LSP allows some same-start batch edits, and other libraries may handle boundary cases differently.
+The examples accept Unicode scalar text and LF, CRLF or CR line endings. A combining mark or ZWJ remains a separate encoded unit; a visible glyph is not a coordinate unit. Character offsets beyond a line's content clamp to that line's end. The kit deliberately rejects negative/non-integer positions, out-of-range lines, byte spans inside a scalar or CRLF, positions splitting an encoded scalar, reversed resolved ranges (after clamping), overlapping batch edits and, by default, equal-start batch edits. Lone surrogates are outside scope. These restrictions are **example input policy**, not universal protocol invalidity: LSP allows some same-start batch edits, and other libraries may handle boundary cases differently.
+
+For generic LSP `TextEdit` arrays, Python callers can opt in with
+`apply_simultaneous(..., allow_ordered_same_start=True)`. See the
+[worked example](ORACLE.md#optional-same-start-textedit-check). This is not
+a CLI flag and does not validate completion-item additional edits.
 
 This corpus does not test transport, parser correctness, rename completeness, capability discovery, document version races, notebook documents, arbitrary overlap handling, security or language-server interoperability. A passing report proves only the executed cases with the supplied adapter.
 
